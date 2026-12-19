@@ -1,15 +1,15 @@
-# BSMT Hackathon Fintech & Finansal Analiz Platformu
+# BSMT Hackathon financial analysis platform
 
-Pro Sicht iş birliğiyle hazırlanan AI destekli finansal analiz MVP'si. Platform iki ayrı panelden oluşur:
+This MVP was developed in collaboration with Pro Sicht. It has two dashboards.
 
-- Admin Paneli: firma CRUD, OCR/AI form doldurma, finansal rapor, finansal durum, yatırım, PPTX ön sunum, premium talepler, loglar ve mali yapı yönetimi.
-- Kullanıcı Paneli: firma bilgileri, kendi finansal raporu, premium özellik talebi, bildirimler ve kısıtlı AI/Uzman Görüşü erişimi.
+- **Administrators** manage companies, fill forms from documents, review financial reports, track investments and financial structure, generate presentations, handle premium requests and inspect logs.
+- **Company users** view their own company details and financial reports, request premium features, receive notifications and access expert analysis according to their permissions.
 
-Demo verileri gerçek mali veri değildir. Tüm firma, finansal rapor, banka, proje, tahsilat ve abonelik kayıtları jüri demosu için oluşturulmuş sahte/örnek verilerdir.
+All companies, reports, bank details, projects, receivables and subscriptions are fictional examples created for the judges’ demo. The prototype lacks production-grade encryption for sensitive data. Use sample records only.
 
-## Kurulum
+## Run the demo
 
-Backend:
+Start in `hackhathonkonu2-main/`. Open two terminals and use the first for the API.
 
 ```powershell
 cd Fintech\backend
@@ -17,140 +17,94 @@ python -m pip install -r requirements.txt
 python -m uvicorn main:app --host 127.0.0.1 --port 8001
 ```
 
-Frontend:
+Use the second terminal for the front end.
 
 ```powershell
 cd Fintech\frontend
 python -m http.server 5500
 ```
 
-Tarayıcıdan açın:
+Open the following address in your browser.
 
 ```text
 http://127.0.0.1:5500/index.html
 ```
 
-Frontend varsayılan olarak backend API adresini `http://localhost:8001` kabul eder. Gerekirse tarayıcı konsolunda şu değer değiştirilebilir:
+The front end defaults to `http://localhost:8001`. To override the API address, run this in the browser console.
 
 ```js
 localStorage.setItem("apiBaseUrl", "http://127.0.0.1:8001")
 ```
 
-## Demo Hesapları
+### Local demo accounts
 
-| Rol | E-posta | Şifre | Not |
-|---|---|---|---|
-| Admin | `admin@prosicht.com` | `admin123` | Tüm admin sayfaları ve onay akışları |
-| Kullanıcı | `user@firma.com` | `user123` | Onaylı firma kullanıcısı |
-| Bekleyen kullanıcı | `pending@firma.com` | `user123` | Admin onayı bekleyen demo kullanıcı |
+| Role | Email | Password | Access |
+| --- | --- | --- | --- |
+| Admin | `admin@prosicht.com` | `admin123` | All admin pages and approval workflows |
+| Company user | `user@firma.com` | `user123` | Approved company account |
+| Pending user | `pending@firma.com` | `user123` | Waiting for admin approval |
 
-## Kullanılan Teknolojiler
+## Demo walkthrough
 
-- Frontend: HTML, Tailwind CDN, vanilla JavaScript, Chart.js, Lucide, Leaflet, PptxGenJS
-- Backend: FastAPI, SQLAlchemy, SQLite, python-pptx
-- AI/OCR demo: Ollama destekli LLM çağrısı; servis yoksa kontrollü demo raporu/fallback üretimi
-- Kalıcılık: `Fintech/backend/fintech.db`
-- Loglar: `logs` tablosu ve `Fintech/backend/logs/api.log`
+1. Sign in as an administrator.
+2. On the companies page, create, inspect, edit and delete a sample record. Try the map and table export.
+3. Open a company, upload a sample document and review the fields filled by OCR and AI.
+4. Generate a Markdown analysis on the financial report page.
+5. Review the three banks, receivables, cash flow and projects on the financial status page.
+6. Download a `.pptx` file from the presentation page.
+7. Sign in as a company user. Open the locked expert opinion feature and request premium access.
+8. Approve the request as an administrator and check the user notification.
 
-## Mimari
+## Implementation
 
-- `Fintech/frontend/admin`: Admin panel sayfaları.
-- `Fintech/frontend/user`: Kullanıcı panel sayfaları.
-- `Fintech/frontend/js/api.js`: Gerçek API çağrısı, hata durumunda çalışır mock fallback.
-- `Fintech/backend/main.py`: Auth, RBAC, firma CRUD, finansal veri, premium, bildirim, log, OCR, AI ve PPTX endpointleri.
-- `Fintech/backend/database.py`: SQLAlchemy modelleri, indexli alanlar ve seed verisi.
-- `Fintech/backend/services.py`: AI analiz, OCR parse ve PPTX üretim servisleri.
+The front end uses HTML, Tailwind via CDN, vanilla JavaScript, Chart.js, Lucide, Leaflet and PptxGenJS. The backend uses FastAPI, SQLAlchemy, SQLite and python-pptx. Ollama provides local model inference.
 
-## AI Prompt Stratejisi
+| Path under `Fintech/` | Responsibility |
+| --- | --- |
+| `frontend/admin/` and `frontend/user/` | Separate dashboard layouts and pages |
+| `frontend/js/api.js` | API requests with mock responses on failure |
+| `backend/main.py` | Authentication, role checks, company and financial data, subscriptions, notifications, logs, OCR, AI and presentation endpoints |
+| `backend/database.py` | SQLAlchemy models, indexes and seed data |
+| `backend/services.py` | Document parsing, analysis and slide generation |
+| `backend/fintech.db` | SQLite storage |
+| `backend/logs/api.log` | File logs alongside the database `logs` table |
 
-Platformdaki AI entegrasyonu üç ana akışa ayrılır: belge alan çıkarımı, finansal analiz ve analiz çıktısından sunum üretimi. Promptlar kısa, kontrollü ve jüri demosunda tekrar edilebilir çıktı verecek şekilde tasarlanmıştır.
+### Access and reporting
 
-### Finansal Analiz Promptu
+Admin endpoints require the admin role. Company users can access only their own company data. Registration and premium access follow approval workflows. Admins receive a notification for each premium request, and users receive the decision.
 
-Finansal analiz promptu, modeli profesyonel bir Türk finansal analist rolüne sokar ve firmaya ait sayısal verileri tek bir kontrollü payload içinde verir.
+The dashboards include tables, charts, KPI cards, theme switching, responsive layouts and permission-based controls. The group view lets users select companies under a holding company and switch between individual and consolidated metrics. The backend stores groups and the browser calculates the consolidated demo view. Tables export to CSV and support Excel when the `XLSX` library is available.
 
-- Amaç: girilen veya OCR/AI ile doldurulan finansal verilerden okunabilir, karar destek odaklı markdown rapor üretmek.
-- Girdi: şirket adı, sektör, faaliyet/tarihçe, mali özet, bankalar, bekleyen/yapılan tahsilatlar, nakit akışı, borç/alacak vadeleri ve projeler.
-- Hesaplanan sinyaller: likidite oranı, borç/özkaynak dengesi, kâr marjı, riskli tahsilat toplamı ve net nakit akışı.
-- Çıktı başlıkları: `Güçlü Yönler`, `Zayıf Yönler`, `Riskler`, `Likidite Durumu`, `Borç/Özkaynak Dengesi`, `Öneriler`.
-- Kalite kuralı: rapor yalnızca genel yorum üretmez; sayısal veriler, tahsilat riski, borç dengesi ve nakit akışıyla ilişkilendirilmiş pratik öneriler üretir.
+## AI and document processing
 
-Ollama yanıtında modelin düşünme etiketi üretmesi gibi durumlara karşı `<think>...</think>` blokları temizlenir. Model zaman aşımına uğrarsa veya servis yanıt vermezse, aynı başlık yapısını koruyan hesaplanabilir fallback markdown üretilir. Böylece AI servisi kapalıyken bile finansal rapor ve PPTX akışı kırılmaz.
+The demo uses three short, repeatable prompt workflows that share company data.
 
-### OCR / Belge Parse Promptu
+### Financial analysis
 
-OCR/document parse promptu, yüklenen PDF veya görselden şirket bilgilerini alan bazlı JSON formatına çevirmeye odaklanır.
+The prompt asks the model to act as a Turkish financial analyst. It receives the company name, sector, history, financial summary, banking information, pending and completed collections, cash flow, payable and receivable maturities, and projects.
 
-- Amaç: ticaret sicili, vergi levhası, sözleşme veya benzeri belgelerden firma formunu otomatik doldurmak.
-- Çıktı kuralı: modelden yalnızca JSON dönmesi istenir; açıklama veya serbest metin beklenmez.
-- Alanlar: şirket unvanı, vergi no, ticaret sicil no, sektör, yetkili kişi, telefon, e-posta, adres, kuruluş tarihi, tahmini ciro ve sözleşme türü.
-- Kullanıcı kontrolü: AI ile doldurulan tüm alanlar formda işaretlenir ve manuel düzenlemeye açık kalır.
+The service calculates liquidity, debt-to-equity balance, profit margin, receivables at risk and net cash flow. The Markdown report covers strengths, weaknesses, risks, liquidity, debt and equity, and recommendations. Each recommendation should relate to a specific figure or risk.
 
-Bu akış hackathon MVP kapsamındadır. Dosya yükleme, LLM destekli parse ve güvenli fallback davranışı sağlar; üretim seviyesi yüksek doğruluk için ek OCR motoru veya belge işleme servisiyle genişletilebilir.
+The service removes `<think>...</think>` blocks from Ollama output. On a timeout or service failure it generates a report from the calculated figures under the same headings, so presentation export can continue.
 
-### PPTX Üretim Stratejisi
+### Document extraction
 
-Ön Sunum akışında sistem önce şirketin son AI analiz raporunu arar. Son rapor yoksa aynı finansal payload ile yeni analiz üretir. Daha sonra `python-pptx` ile profesyonel ve marka uyumlu `.pptx` dosyası oluşturulur.
+Users upload a PDF or image of a trade registry record, tax certificate, contract or similar document. The prompt requests JSON only. Fields include company name, tax number, registration number, industry, representative, phone, email, address, founding date, estimated revenue and contract type.
 
-- Sunum girdileri: temel mali veriler, banka/kredi limitleri, finansal rasyolar, mali yapı özeti ve AI yorumları.
-- Slayt yapısı: AI analizindeki markdown başlıkları slayt bölümlerine dönüştürülür.
-- Dayanıklılık: AI yanıtı yoksa fallback analiz metniyle sunum üretimi devam eder.
+The form highlights extracted fields and keeps them editable. This hackathon implementation includes fallback behavior. A dedicated OCR or document processing service could improve accuracy.
 
-### Model, Loglama ve Güvenilirlik
+### Presentation generation
 
-- Model seçimi `OLLAMA_MODEL` ortam değişkeniyle yapılır; varsayılan model backend servisinde tanımlıdır.
-- AI çağrıları `model`, `prompt` özeti, `responseTimeMs`, başarı/hata durumu, çıktı uzunluğu ve ilgili şirket bilgisiyle loglanır.
-- OCR, finansal analiz ve PPTX üretim adımları ayrı log tipleriyle izlenir.
-- Demo güvenilirliği için AI/OCR servis hataları kullanıcıya teknik hata yansıtmaz; sistem kontrollü fallback çıktılarla akışı sürdürür.
+The presentation service reuses the latest analysis or generates one from the same financial data. It converts Markdown headings into slide sections with `python-pptx` and includes financial figures, bank and credit limits, ratios, capital structure and analyst commentary. When the model is unavailable it uses the fallback report.
 
-## Zorunlu Akışlar
+### Logging and reliability
 
-- RBAC: Admin endpointleri admin rolü ister; kullanıcı kendi şirket verisiyle sınırlıdır.
-- Firma CRUD: Admin panelinde listeleme, ekleme, düzenleme, silme ve detay görüntüleme.
-- OCR/AI form doldurma: PDF/görsel yükleme alanları formu otomatik doldurur, alanlar manuel düzenlenebilir.
-- AI finansal analiz: Finansal Rapor sayfasından LLM destekli markdown rapor üretilir.
-- PPTX: Ön Sunum sayfası indirilebilir `.pptx` oluşturur.
-- Premium: Kullanıcı paket talep eder, admin onaylar/reddeder, kullanıcıya bildirim gider.
-- Loglama: Auth, CRUD, premium, OCR, AI, sayfa erişimi ve hata kayıtları loglanır.
+Set `OLLAMA_MODEL` to override the backend default. Model calls record the model, prompt summary, `responseTimeMs`, outcome, output length and company. OCR, analysis and slide generation have separate event types. Authentication, company operations, premium requests, page visits, client events and errors are also logged. Controlled fallback responses keep the demo usable during service failures.
 
-## Veritabanı ve Performans
+### Database performance
 
-- SQLite üzerinde indexler: kullanıcı rolü, şirket durumu, firma adı/vergi no, finansal rapor şirket id, log türü/tarih, premium durum ve bildirim okundu alanları.
-- Firma listeleme backend tarafında pagination ile döner.
-- Demo için hafif migration mantığı `main.py` içinde yeni kolon/indexleri mevcut SQLite dosyasına ekler.
-- Hassas veri şifreleme üretim seviyesinde uygulanmamıştır; hackathon MVP kapsamında README'de açıkça belirtilmiştir.
+SQLite indexes cover user roles, company status, names and tax numbers, report company IDs, log types and dates, premium status and notification read flags. The backend paginates company lists. Lightweight migrations in `main.py` add columns and indexes to the existing SQLite file while preserving records.
 
-## Değerlendirme Kriterlerine Karşılık
+## Judging and delivery
 
-Bu proje jüri değerlendirme başlıklarına doğrudan cevap verecek şekilde hazırlanmıştır:
-
-- Çalışırlık & İşlevsellik: Admin ve kullanıcı panelleri ayrıdır; RBAC, firma CRUD, kullanıcı kayıt/onay, premium talep/onay, finansal veri kaydı, AI analiz ve PPTX indirme akışları uçtan uca gösterilebilir.
-- Tasarım Özgünlüğü & UX: Admin ve kullanıcı tarafında ayrı layout kullanılır; grafikler, tablolar, KPI kartları, tema seçimi, responsive düzen ve kilitli premium alanlar ile demo odaklı modern bir deneyim sunulur.
-- Yapay Zeka Entegrasyonu: OCR/AI form doldurma, finansal analiz promptu, AI destekli uzman yorumu mantığı ve analizden PPTX üretimi aynı veri akışı üstünde çalışır. AI servis hatalarında fallback çıktılarla demo sürekliliği korunur.
-- Loglama & Veritabanı: Auth, CRUD, premium, OCR, AI, PPTX, hata ve client event kayıtları loglanır. SQLite üzerinde indeksler, pagination ve mevcut veriyi silmeden çalışan hafif migration yaklaşımı bulunur.
-- Sunum & Demo: README içindeki demo senaryosu, jüriye problem-çözüm bağını gösterecek sırayla hazırlanmıştır: firma yönetimi, belgeyle doldurma, finansal rapor, finansal durum, PPTX ve premium onay akışı.
-
-## Ek Puan Özellikleri
-
-- Grup / konsolide raporlama: Grup ekranı, holding altında firma seçimi, tekil/konsolide görünüm ve konsolide metrik kartlarıyla demo seviyesinde uygulanmıştır. Backend tarafında grup kaydı bulunur; konsolide rapor görünümü frontend üzerinde çalışır.
-- Karanlık mod / responsive arayüz: Tema değiştirme, admin/user layout uyumu ve mobil kırılımlar mevcuttur.
-- Bildirim sistemi: Kullanıcı premium talebi oluşturduğunda admin bildirimi üretilir; admin onay/red verdiğinde kullanıcıya bildirim düşer.
-- CSV / Excel dışa aktarım: Tablo verileri CSV olarak dışa aktarılır; `XLSX` kütüphanesi sayfada mevcutsa Excel çıktısına da fallback destek verilir.
-- AI prompt dokümantasyonu: Finansal analiz, OCR parse, PPTX üretimi, model/fallback ve loglama stratejisi bu README içinde ayrı başlıklarla dokümante edilmiştir.
-
-## Demo Senaryosu
-
-1. Admin ile giriş yapın.
-2. Firmalar ekranında CRUD, harita ve export özelliklerini gösterin.
-3. Firma detayında belge yükleyip OCR/AI otomatik doldurma akışını gösterin.
-4. Finansal Rapor sayfasında AI analiz üretin.
-5. Finansal Durum sayfasında 3 banka, tahsilatlar, nakit akışı ve projeleri gösterin.
-6. Ön Sunum sayfasından `.pptx` indirin.
-7. Kullanıcı hesabıyla giriş yapıp AI/Uzman Görüşü kilidini ve premium talep modalını gösterin.
-8. Admin panelinde premium talebi onaylayıp kullanıcı bildirimini gösterin.
-
-## Teslim Notları
-
-- Canlı demo veya ekran kaydı teslim paketine ayrıca eklenmelidir.
-- Jüri sunumu için uygulama içi PPTX üretimi mevcuttur; ayrıca 5-7 slaytlık kısa yarışma sunumu hazırlanmalıdır.
-- Repo public veya jüri erişimine açık şekilde paylaşılmalıdır.
+The walkthrough demonstrates role-based functionality, dashboard design, AI integration, logging and storage. Include a live demo or screen recording with the submission. Prepare a separate five-to-seven-slide competition deck in addition to the in-app export. Give the judges access to the repository.
